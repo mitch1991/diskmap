@@ -4,3 +4,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # One PR for all action bumps, so the Pages chain (configure/upload/deploy) and
+    # checkout/artifact actions always move together.
+    groups:
+      github-actions:
+        patterns: ["*"]
