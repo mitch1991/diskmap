@@ -9,6 +9,25 @@ let supportDir = FileManager.default.homeDirectoryForCurrentUser
 let historyURL = supportDir.appendingPathComponent("history.json")
 let projectURL = Bundle.main.object(forInfoDictionaryKey: "DMProjectURL") as? String ?? ""
 
+/// Transparent strip over the page's top bar: drags the window, and double-click
+/// does what the user chose in System Settings (zoom or minimize).
+final class TitlebarDragView: NSView {
+    static let height: CGFloat = 38   // matches .titlebar in app.html
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func mouseDown(with event: NSEvent) {
+        guard let w = window else { return }
+        if event.clickCount == 2 {
+            switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+            case "Minimize": w.miniaturize(nil)
+            case "None": break
+            default: w.zoom(nil)
+            }
+        } else {
+            w.performDrag(with: event)
+        }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate {
     var window: NSWindow!
     var web: WKWebView!
@@ -29,9 +48,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
         window.title = appName
+        // The page draws its own "Disk Map" title in its 38px top bar, so hide the native one.
+        window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.minSize = NSSize(width: 900, height: 600)
-        window.contentView = web
+        // The web view fills the whole window (including under the title bar) and swallows
+        // mouse-downs, so put a native strip over the page's top bar to move the window.
+        let container = NSView()
+        web.autoresizingMask = [.width, .height]
+        container.addSubview(web)
+        let drag = TitlebarDragView(frame: NSRect(x: 0, y: 0, width: 1320, height: TitlebarDragView.height))
+        drag.autoresizingMask = [.width, .minYMargin]
+        container.addSubview(drag)
+        window.contentView = container
+        web.frame = container.bounds
+        drag.frame = NSRect(x: 0, y: container.bounds.height - TitlebarDragView.height,
+                            width: container.bounds.width, height: TitlebarDragView.height)
         window.delegate = self
         window.setFrameAutosaveName("MainWindow")
         if !window.setFrameUsingName("MainWindow") { window.center() }
