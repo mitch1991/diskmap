@@ -90,7 +90,7 @@ jobs:
           codesign -dv "$APP" 2>&1 | grep -E "Authority|TeamIdentifier|Signature|flags" || true
           plutil -lint "$APP/Contents/Info.plist"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: DiskMap-${{ steps.v.outputs.version }}
           path: |
