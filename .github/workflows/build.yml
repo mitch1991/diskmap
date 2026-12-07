@@ -1,0 +1,142 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build macOS app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Optional: real Developer ID signing + notarization. Add these repository secrets to enable it:
+      #   MACOS_CERT_P12 (base64 .p12), MACOS_CERT_PASSWORD, MACOS_SIGN_IDENTITY,
+      #   NOTARY_APPLE_ID, NOTARY_PASSWORD (app-specific password), NOTARY_TEAM_ID
+      - name: Import signing certificate
+        id: sign
+        env:
+          P12: ${{ secrets.MACOS_CERT_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+        run: |
+          if [ -z "$P12" ]; then echo "No certificate secrets: building with ad-hoc signature."; exit 0; fi
+          KC="$RUNNER_TEMP/build.keychain-db"; KCPW="$(uuidgen)"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+          if [ -n "$NOTARY_APPLE_ID" ]; then
+            xcrun notarytool store-credentials diskmap-notary --apple-id "$NOTARY_APPLE_ID" \
+              --password "$NOTARY_PASSWORD" --team-id "$NOTARY_TEAM_ID" --keychain "$KC"
+            echo "notary=diskmap-notary" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build app and DMG
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          PROJECT_URL: https://github.com/${{ github.repository }}
+          SIGN_IDENTITY: ${{ steps.sign.outputs.identity }}
+          NOTARY_PROFILE: ${{ steps.sign.outputs.notary }}
+        run: |
+          [ -z "$SIGN_IDENTITY" ] && unset SIGN_IDENTITY
+          [ -z "$NOTARY_PROFILE" ] && unset NOTARY_PROFILE
+          ./build.sh
+          cp "dist/DiskMap-$VERSION.dmg" dist/DiskMap.dmg
+          (cd dist && shasum -a 256 DiskMap.dmg > DiskMap.dmg.sha256 && cat DiskMap.dmg.sha256)
+
+      - name: Smoke test
+        run: |
+          APP="dist/Disk Map.app"
+          test -x "$APP/Contents/MacOS/DiskMap"
+          lipo -archs "$APP/Contents/MacOS/DiskMap"
+          codesign --verify --deep --strict "$APP"
+          plutil -lint "$APP/Contents/Info.plist"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiskMap-${{ steps.v.outputs.version }}
+          path: |
+            dist/DiskMap.dmg
+            dist/DiskMap.dmg.sha256
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.v.outputs.version }}"
+          SIGNED="${{ steps.sign.outputs.identity }}"
+          cat > notes.md <<EOF
+          ## Disk Map $VERSION
+
+          **Download:** DiskMap.dmg below. Open it and drag **Disk Map** into Applications.
+
+          Works on macOS 12 or later, Apple silicon and Intel.
+
+          $( [ -n "$SIGNED" ] && echo "Signed and notarized by Apple." || echo "This build isn't notarized by Apple. The first time you open it, right-click **Disk Map** › **Open** › **Open**, or allow it in System Settings › Privacy & Security." )
+
+          SHA-256: \`$(cut -d' ' -f1 dist/DiskMap.dmg.sha256)\`
+          EOF
+          sed -i '' 's/^          //' notes.md
+          gh release create "$GITHUB_REF_NAME" dist/DiskMap.dmg dist/DiskMap.dmg.sha256 \
+            "dist/DiskMap-$VERSION.dmg" --title "Disk Map $VERSION" --notes-file notes.md
+
+  pages:
+    name: Website
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site (landing page + live demo)
+        run: |
+          mkdir -p _site
+          cp -R docs/* _site/
+          python3 - <<'EOF'
+          import json
+          t = open("Resources/app.html", encoding="utf-8").read()
+          d = open("docs/demo-data.json", encoding="utf-8").read()
+          json.loads(d)
+          t = t.replace("<!--EMBED-->", "<script>window.__EMBED__=" + d.replace("</", "<\\/") + ";</script>")
+          open("_site/demo.html", "w", encoding="utf-8").write(t)
+          EOF
+          rm -f _site/demo-data.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4

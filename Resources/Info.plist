@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+ <key>CFBundleName</key><string>Disk Map</string>
+ <key>CFBundleDisplayName</key><string>Disk Map</string>
+ <key>CFBundleIdentifier</key><string>app.diskmap.mac</string>
+ <key>CFBundleVersion</key><string>__VERSION__</string>
+ <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+ <key>CFBundlePackageType</key><string>APPL</string>
+ <key>CFBundleExecutable</key><string>DiskMap</string>
+ <key>CFBundleIconFile</key><string>AppIcon</string>
+ <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+ <key>LSMinimumSystemVersion</key><string>12.0</string>
+ <key>NSHighResolutionCapable</key><true/>
+ <key>NSHumanReadableCopyright</key><string>Open source (MIT). Reads only; never changes your files.</string>
+ <key>DMProjectURL</key><string>__PROJECT_URL__</string>
+ <key>NSDesktopFolderUsageDescription</key><string>Disk Map measures folder sizes to show where your space goes. It never changes files.</string>
+ <key>NSDocumentsFolderUsageDescription</key><string>Disk Map measures folder sizes to show where your space goes. It never changes files.</string>
+ <key>NSDownloadsFolderUsageDescription</key><string>Disk Map measures folder sizes to show where your space goes. It never changes files.</string>
+ <key>NSRemovableVolumesUsageDescription</key><string>Disk Map measures folder sizes to show where your space goes. It never changes files.</string>
+ <key>NSNetworkVolumesUsageDescription</key><string>Disk Map measures folder sizes to show where your space goes. It never changes files.</string>
+</dict></plist>

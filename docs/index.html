@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disk Map: see where your Mac's disk space goes</title>
+<meta name="description" content="Free, open-source, read-only disk space visualizer for macOS. Treemap, folder tree and a finder for safe-to-clear caches.">
+<link rel="icon" href="icon.png">
+<style>
+:root{--ink:#1d1d1f;--mut:#6b6b70;--bg:#fbfbf9;--line:#e5e5e1;--acc:#2563eb}
+@media (prefers-color-scheme:dark){:root{--ink:#ececee;--mut:#9a9aa0;--bg:#161618;--line:#333336;--acc:#5b8dff}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:56px 24px 40px}
+.hero{text-align:center}.hero img{width:96px;height:96px}
+h1{font-size:44px;line-height:1.1;margin:16px 0 12px;letter-spacing:-.02em}
+.lead{font-size:19px;color:var(--mut);max-width:640px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 22px;border-radius:11px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.small{color:var(--mut);font-size:13px;margin-top:12px}
+.demo{margin:44px 0 12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.12)}
+.demo iframe{display:block;width:100%;height:640px;border:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin:44px 0}
+.grid div{border:1px solid var(--line);border-radius:12px;padding:18px}.grid h3{margin:0 0 6px;font-size:16px}.grid p{margin:0;color:var(--mut);font-size:14px}
+h2{font-size:24px;margin:40px 0 10px}
+ol li{margin:6px 0}
+code{font:14px ui-monospace,Menlo,monospace;background:rgba(127,127,127,.12);padding:1px 5px;border-radius:4px}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:30px 0 50px}a{color:var(--acc)}
+</style></head><body><main>
+<section class="hero">
+ <img src="icon.png" alt="">
+ <h1>See where your disk space goes</h1>
+ <p class="lead">Disk Map is a free, open-source Mac app that draws your whole disk as a treemap, so the space hogs jump out. It shows what's safe to clear, and it only reads. It never deletes anything.</p>
+ <div class="cta">
+  <a class="btn primary" href="https://github.com/mitch1991/diskmap/releases/latest/download/DiskMap.dmg">Download for Mac</a>
+  <a class="btn" href="demo.html">Try the live demo</a>
+  <a class="btn" href="https://github.com/mitch1991/diskmap">Source on GitHub</a>
+ </div>
+ <p class="small">macOS 12 or later · Apple silicon &amp; Intel · free (MIT license)</p>
+</section>
+
+<div class="demo"><iframe src="demo.html" title="Disk Map demo report" loading="lazy"></iframe></div>
+<p class="small" style="text-align:center">The demo shows a made-up Mac. Click a block for its menu, double-click to zoom in.</p>
+
+<section class="grid">
+ <div><h3>Treemap + folder tree</h3><p>Every folder is a block sized by its disk usage. The folder tree and treemap stay in sync, like WinDirStat on Windows.</p></div>
+ <div><h3>Go to folder</h3><p>Click any block or row to open its folder in Finder, show it in Finder, zoom in, or copy its path.</p></div>
+ <div><h3>What you can reclaim</h3><p>Finds caches, node_modules, Xcode data, Docker images, simulators, AI models and leftover worktrees, and says which are safe to clear.</p></div>
+ <div><h3>History</h3><p>Every scan is saved, so you can see what grew since last time and track free space over time.</p></div>
+ <div><h3>Read-only &amp; private</h3><p>Nothing is uploaded and nothing is deleted. Reports stay on your Mac unless you export one.</p></div>
+ <div><h3>Shareable reports</h3><p>Export a scan as a single HTML file that opens in any browser.</p></div>
+</section>
+
+<h2>Install</h2>
+<ol>
+ <li>Download <b>DiskMap.dmg</b>, open it and drag <b>Disk Map</b> into <b>Applications</b>.</li>
+ <li>The first time, right-click <b>Disk Map</b> › <b>Open</b> › <b>Open</b>. Release builds aren't notarized by Apple yet.</li>
+ <li>When the app asks, give it <b>Full Disk Access</b> in System Settings › Privacy &amp; Security, so it can measure folders macOS hides by default.</li>
+</ol>
+
+<h2>Build it yourself</h2>
+<p>Needs Xcode or the Command Line Tools: <code>git clone https://github.com/mitch1991/diskmap &amp;&amp; cd diskmap &amp;&amp; ./build.sh</code></p>
+</main>
+<footer>Disk Map is open source under the MIT license · <a href="https://github.com/mitch1991/diskmap/issues">Report an issue</a></footer>
+</body></html>
