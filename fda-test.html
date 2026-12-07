@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disk Map</title>
+<script>window.__log=[];window.webkit={messageHandlers:{dm:{postMessage(m){__log.push(m);if(m.cmd==="ready")setTimeout(()=>DM.init({history:[],home:"/Users/x",user:"x",fda:false,disk:{name:"Macintosh HD",cap:995e9,free:304e9}}))}}}};</script>
+<style>
+:root{--bg:#f5f5f3;--panel:#fff;--ink:#1d1d1f;--mut:#6b6b70;--line:#e3e3e0;--soft:#fafaf8;--hover:#f1f5fd;--selbg:#dbe6fd;--acc:#2563eb;--ok:#11692f;--okbg:#dcf5e3;--warn:#8a5a00;--warnbg:#fdf0d3;--bad:#c2381f;--map:#1c1c1e;--menu:#fff;--code:#f1f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--panel:#242426;--ink:#ececee;--mut:#9a9aa0;--line:#38383b;--soft:#2a2a2d;--hover:#2d3340;--selbg:#2f3f63;--acc:#5b8dff;--ok:#5fd38a;--okbg:#1f3a28;--warn:#f0c060;--warnbg:#3d3115;--bad:#ff7a66;--map:#111;--menu:#2c2c2f;--code:#333336}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,sans-serif;color:var(--ink);background:var(--bg);-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;cursor:default}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:7px}
+.btn:hover{background:var(--hover)}.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{filter:brightness(1.08)}
+.btn.big{padding:12px 22px;font-size:15px;border-radius:10px;font-weight:600}
+select{font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+code{font:12px ui-monospace,Menlo,monospace;background:var(--code);padding:1px 4px;border-radius:3px;-webkit-user-select:text;user-select:text}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}.screen.on{display:flex}
+/* titlebar spacer for the native traffic lights */
+.titlebar{height:38px;flex:0 0 38px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-weight:600;font-size:13px}
+body.web .titlebar{display:none}
+/* home */
+#home{align-items:center;justify-content:flex-start;overflow:auto;padding:40px 20px}
+.hero{max-width:720px;width:100%;text-align:center}
+.hero h1{font-size:28px;margin:12px 0 6px}.hero p{color:var(--mut);font-size:14px;margin:0 0 22px}
+.logo{width:72px;height:72px}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.opts{color:var(--mut);font-size:12px;margin-bottom:24px}
+.diskcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;text-align:left;margin-bottom:16px}
+.diskcard .row{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%}
+.notice{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;text-align:left;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.recent{text-align:left}.recent h3{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:18px 0 6px}
+.recent table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.recent td{padding:7px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+/* scanning */
+#scanning{align-items:center;justify-content:center}
+.scanbox{width:min(560px,90%);text-align:center}
+.scanbox h2{font-size:20px;margin:0 0 4px}.scanbox .cur{color:var(--mut);font:11px ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:10px 0 18px;direction:rtl;text-align:left}
+.spin{height:6px;border-radius:3px;background:var(--line);overflow:hidden;position:relative;margin:16px 0}
+.spin i{position:absolute;top:0;bottom:0;width:30%;background:var(--acc);border-radius:3px;animation:sl 1.2s ease-in-out infinite}
+@keyframes sl{0%{left:-30%}100%{left:100%}}
+.nums{display:flex;justify-content:center;gap:34px;font-variant-numeric:tabular-nums}.nums b{display:block;font-size:22px}.nums span{color:var(--mut);font-size:11px;text-transform:uppercase}
+/* report */
+header.rh{padding:4px 18px 10px;display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap;border-bottom:1px solid var(--line);background:var(--panel)}
+body.web header.rh{padding-top:14px}
+.rh h1{font-size:16px;margin:0 0 2px}.sub{color:var(--mut);font-size:12px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.stat span{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.stat small{color:var(--mut);font-size:11px}
+.rh .bar{width:220px;margin:4px 0 0}
+.rh .tools{margin-left:auto;display:flex;gap:8px}
+nav.tabs{display:flex;gap:2px;padding:0 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav.tabs button{border:0;background:none;padding:8px 12px;color:var(--mut);border-bottom:2px solid transparent}
+nav.tabs button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+.view{display:none;flex:1;min-height:0}.view.on{display:flex}
+#explorer{flex-direction:column}
+#top{display:flex;flex:0 0 38%;min-height:150px;border-bottom:1px solid var(--line)}
+#tree{flex:1;overflow:auto;background:var(--panel);font-variant-numeric:tabular-nums}
+#tree table{border-collapse:collapse;width:100%}#tree th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut);z-index:1}
+#tree td{padding:2px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}#tree tr:hover{background:var(--hover)}#tree tr.sel{background:var(--selbg)}
+.tw{display:inline-block;width:14px;color:var(--mut);text-align:center}
+.pb{display:inline-block;width:80px;height:9px;background:var(--line);vertical-align:middle;border-radius:2px;overflow:hidden}.pb i{display:block;height:100%}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.up{color:var(--bad)}.down{color:var(--ok)}
+#legend{width:270px;flex:0 0 270px;overflow:auto;padding:10px 14px;border-left:1px solid var(--line);background:var(--panel)}
+#legend .row{display:flex;justify-content:space-between;padding:3px 0;font-variant-numeric:tabular-nums}
+#legend h3{font-size:12px;margin:4px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#legend p{color:var(--mut);font-size:12px}
+#crumbs{padding:5px 12px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#crumbs a{color:var(--acc)}
+#mapwrap{flex:1;position:relative;background:var(--map);min-height:160px}canvas{position:absolute;inset:0;width:100%;height:100%}
+#selbar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);min-height:38px}
+#selbar .p{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}#selbar .p b{color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:rgba(20,20,22,.93);color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;display:none;max-width:560px;z-index:20}
+.page{overflow:auto;padding:18px 22px;display:none}.page.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.card b{font-size:22px;display:block}.card span{color:var(--mut)}
+table.rc{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);margin-bottom:22px}
+table.rc th,table.rc td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.rc th{background:var(--soft);font-size:12px;color:var(--mut)}
+table.rc td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.paths{color:var(--mut);font-size:12px;margin-top:4px}.paths div{display:flex;gap:8px;align-items:center;padding:1px 0}.paths div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:640px}
+.paths a{color:var(--acc);font-size:11px;white-space:nowrap}
+h2{font-size:15px;margin:6px 0 8px}.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;font-weight:600;margin-right:6px}
+.safe{background:var(--okbg);color:var(--ok)}.rev{background:var(--warnbg);color:var(--warn)}
+p.note{color:var(--mut);max-width:900px}
+.hbar{display:inline-block;height:10px;background:var(--acc);border-radius:2px;vertical-align:middle}
+/* context menu */
+#menu{position:fixed;z-index:30;min-width:230px;background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:5px;display:none}
+#menu .hd{padding:5px 10px 6px;color:var(--mut);font-size:11px;border-bottom:1px solid var(--line);margin-bottom:4px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu .hd b{color:var(--ink);font-size:12px}
+#menu div.it{padding:5px 10px;border-radius:5px;display:flex;justify-content:space-between;gap:16px}
+#menu div.it:hover{background:var(--acc);color:#fff}#menu div.it.dis{color:var(--mut)}#menu div.it.dis:hover{background:none;color:var(--mut)}
+#menu div.it kbd{font:11px -apple-system,sans-serif;opacity:.6}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.fda{background:var(--panel);border:2px solid var(--acc);border-radius:12px;padding:16px 20px;text-align:left;margin-bottom:18px}
+.fda h3{margin:0 0 6px;font-size:15px}.fda p{margin:0 0 10px;color:var(--ink);font-size:13px}.fda .sub{color:var(--mut);margin:8px 0 0}
+.fda ol{margin:0;padding-left:20px}.fda li{margin:6px 0}.fda a{color:var(--acc)}
+.fda.ok{border-color:var(--ok);display:flex;justify-content:space-between;align-items:center;gap:14px}.fda.ok span{color:var(--mut)}
+#toast{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);background:rgba(20,20,22,.92);color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;display:none;z-index:40}
+</style></head><body>
+<div class="titlebar" id="tbar">Disk Map</div>
+
+<section id="home" class="screen">
+ <div class="hero">
+  <svg class="logo" viewBox="0 0 1024 1024"><rect x="64" y="64" width="896" height="896" rx="200" fill="#1f2430"/><g stroke="#1f2430" stroke-width="16"><rect x="140" y="140" width="420" height="500" rx="28" fill="#9b6bd6"/><rect x="560" y="140" width="324" height="300" rx="28" fill="#3fb36b"/><rect x="560" y="440" width="180" height="200" rx="28" fill="#e2b93b"/><rect x="740" y="440" width="144" height="200" rx="28" fill="#2bb5c6"/><rect x="140" y="640" width="300" height="244" rx="28" fill="#3b82f6"/><rect x="440" y="640" width="250" height="244" rx="28" fill="#e07a3f"/><rect x="690" y="640" width="194" height="244" rx="28" fill="#8a8f98"/></g></svg>
+  <h1>See where your disk space goes</h1>
+  <p>Disk Map scans your Mac and draws every folder as a block sized by how much space it uses. It only reads. It never deletes or changes your files.</p>
+  <div id="homeDisk"></div>
+  <div id="fdaNotice"></div>
+  <div class="actions" id="homeActions">
+   <button class="btn primary big" onclick="native('scanMac',{minMB:minMB()})">Scan whole Mac</button>
+   <button class="btn big" onclick="native('scanFolder',{minMB:minMB()})">Scan a folder…</button>
+  </div>
+  <div class="opts" id="homeOpts">Show folders bigger than <select id="minmb"><option value="1">1 MB</option><option value="10" selected>10 MB</option><option value="50">50 MB</option><option value="200">200 MB</option></select> · a whole-Mac scan takes a few minutes</div>
+  <div id="webNote"></div>
+  <div class="recent" id="recent"></div>
+ </div>
+</section>
+
+<section id="scanning" class="screen">
+ <div class="scanbox">
+  <h2 id="scanTitle">Scanning…</h2><div class="sub" id="scanSub"></div>
+  <div class="spin"><i></i></div>
+  <div class="nums"><div><b id="pFolders">0</b><span>folders</span></div><div><b id="pFiles">0</b><span>files</span></div><div><b id="pBytes">0</b><span>counted</span></div><div><b id="pTime">0s</b><span>elapsed</span></div></div>
+  <div class="cur" id="pCur"></div>
+  <button class="btn" onclick="native('cancel')">Cancel</button>
+ </div>
+</section>
+
+<section id="report" class="screen">
+ <header class="rh" id="hdr"></header>
+ <nav class="tabs"><button class="on" data-v="explorer">Explorer</button><button data-v="reclaim">What you can reclaim</button><button data-v="history">History</button></nav>
+ <div id="explorer" class="view on">
+  <div id="top">
+   <div id="tree"><table><thead><tr><th>Name</th><th style="width:110px">Subtree %</th><th style="width:84px;text-align:right">Size</th><th style="width:96px;text-align:right" id="dh">Change</th><th style="width:150px">Category</th></tr></thead><tbody id="tb"></tbody></table></div>
+   <div id="legend"></div>
+  </div>
+  <div id="crumbs"></div>
+  <div id="mapwrap"><canvas id="cv"></canvas></div>
+  <div id="selbar"></div>
+ </div>
+ <div id="reclaim" class="view page"></div>
+ <div id="history" class="view page"></div>
+</section>
+
+<div id="menu"></div><div id="tip"></div><div id="toast"></div>
+<script>
+"use strict";
+const IS_APP=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dm);
+const EMBED=window.__EMBED__||null;
+if(!IS_APP)document.body.classList.add("web");
+function native(cmd,o){if(IS_APP)window.webkit.messageHandlers.dm.postMessage(Object.assign({cmd},o||{}));}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=b=>{const a=Math.abs(b);return a>=1e12?(b/1e12).toFixed(2)+" TB":a>=1e9?(b/1e9).toFixed(a>=1e11?0:1)+" GB":a>=1e6?(b/1e6).toFixed(0)+" MB":(b/1e3).toFixed(0)+" KB"};
+const sfmt=b=>(b>0?"+":b<0?"−":"")+fmt(Math.abs(b));
+const num=n=>n.toLocaleString("en-US");
+const minMB=()=>+$("minmb").value;
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));if(id==="report")requestAnimationFrame(draw);}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",1800);}
+let ST={history:[],user:"",home:"",fda:true,disk:null,website:""};
+
+/* ---------------- categories & reclaim rules ---------------- */
+const CAT={cache:["Caches & logs","#3fb36b"],build:["Build outputs","#7bd389"],worktree:["Agent worktrees","#a1c96a"],ai:["AI models","#9b6bd6"],vm:["VMs, simulators, emulators","#e07a3f"],media:["Your files","#3b82f6"],trash:["Trash","#d64f6b"],code:["Project source","#2bb5c6"],apps:["Apps & app data","#e2b93b"],system:["macOS system","#8a8f98"],other:["Other","#c9a5a0"]};
+const U="^/Users/[^/]+/";
+const CATR=[["build","/(node_modules|\\.next|Pods|DerivedData|\\.venv|venv|\\.expo|__pycache__|\\.turbo)/"],
+ ["cache",U+"(Library/Caches|Library/Logs|\\.npm|\\.gradle|\\.yarn|\\.nuget|\\.cache/(?!huggingface)|\\.pub-cache|\\.cargo/registry|go/pkg/mod|Library/pnpm)/|^/private/var/folders/|/Application Support/[^/]+/(Cache|Code Cache|GPUCache|CachedData|Service Worker)/"],
+ ["worktree","/\\.claude/worktrees/"],
+ ["ai","/\\.cache/huggingface/|/\\.ollama/|/\\.lmstudio/|/(models|checkpoints)/"],
+ ["vm","com\\.docker\\.docker/|Claude/vm_bundles/|/CoreSimulator/|/\\.android/|/Library/Android/|/Xcode/(iOS DeviceSupport|Archives)/|SimulatorRuntime|/Parallels/|/UTM/|/VirtualBox VMs/"],
+ ["media",U+"(Downloads|Documents|Desktop|Pictures|Movies|Music)/"],["trash",U+"\\.Trash/"],
+ ["code",U+"(Projects|Developer|dev|code|src|source|repos|go|git|work)/"],
+ ["apps","^/(Applications|opt|usr)/|/Library/Application Support/|/Library/Containers/"],
+ ["system","^/(System|Library|private|cores)/"]].map(([k,r])=>[k,new RegExp(r)]);
+function category(p){p=p+"/";for(const [k,rx] of CATR)if(rx.test(p))return k;return "other";}
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function detectors(user){const H="^/Users/"+reEsc(user);return [
+ ["safe","App caches",H+"/Library/Caches$","Apps rebuild these. Quit the app, then delete its folder inside ~/Library/Caches (leave com.apple.* alone)."],
+ ["safe","Logs",H+"/Library/Logs$","Old log files. Safe to delete."],
+ ["safe","Trash",H+"/\\.Trash$","Empty the Trash in Finder."],
+ ["safe","Package-manager caches",H+"/(\\.npm|\\.gradle/caches|\\.gradle/wrapper/dists|\\.cache/uv|\\.cache/pip|\\.nuget/packages|\\.yarn/berry/cache|\\.cargo/registry|go/pkg/mod|\\.pub-cache|Library/pnpm|\\.cocoapods/repos)$","Re-downloaded when needed. npm cache clean --force · uv cache clean · dotnet nuget locals all --clear · delete ~/.gradle/caches."],
+ ["safe","node_modules in projects","^/Users/[^/]+/(?!Library/|\\.)(?!.*/extensions/)(?:.*/)?node_modules$","npm / yarn / pnpm install recreates them."],
+ ["safe","Xcode DerivedData",H+"/Library/Developer/Xcode/DerivedData$","Xcode rebuilds it."],
+ ["safe","Xcode device support",H+"/Library/Developer/Xcode/(iOS|watchOS|tvOS|visionOS) DeviceSupport$","Recreated when you connect a device."],
+ ["review","Other build outputs","^/Users/[^/]+/(?!Library/|\\.)(?!.*/extensions/)(?:.*/)?(\\.next|Pods|\\.venv|venv|DerivedData|\\.turbo|\\.expo)$","Usually regenerable (pod install, pip install, next build). Make sure they're git-ignored first."],
+ ["review","Claude Code worktrees","/\\.claude/worktrees/[^/]+$","Check for uncommitted or unpushed work, then run git worktree remove. Branches stay in the repo."],
+ ["review","Local AI models",H+"/(\\.cache/huggingface|\\.ollama/models|\\.lmstudio/models|Library/Application Support/[^/]+/(local-ai/)?models|[^/]+/models|models)$","Can be downloaded again, but large. Look for the same model stored more than once."],
+ ["review","Docker disk image",H+"/Library/Containers/com\\.docker\\.docker$","In Docker Desktop › Troubleshoot › Clean / Purge data, or docker system prune. Volumes may hold databases."],
+ ["review","iOS / visionOS simulators","(/Library/Developer/CoreSimulator|SimulatorRuntime)$","Xcode › Settings › Components: remove runtimes you don't test on."],
+ ["review","Android SDK & emulators",H+"/(Library/Android/sdk|\\.android/avd)$","Android Studio › SDK Manager / Device Manager: remove old NDKs, system images and emulators."],
+ ["review","Claude Cowork VM",H+"/Library/Application Support/Claude/vm_bundles$","Downloaded again the next time you use Cowork."],
+ ["review","Xcode Archives",H+"/Library/Developer/Xcode/Archives$","Keep archives of builds that are live in the App Store."],
+ ["review","Downloads folder",H+"/Downloads$","Your files: move what you want to keep, delete old installers and zips."],
+ ["review","Other user accounts","^/Users/(?!"+reEsc(user)+"$|Shared$)[^/]+$","Another account on this Mac. Remove it in System Settings › Users & Groups if it's unused."],
+ ["review","iPhone / iPad backups",H+"/Library/Application Support/MobileSync/Backup$","Manage in Finder › your device › Manage Backups."]
+].map(([l,lab,rx,h])=>[l,lab,new RegExp(rx),h]);}
+
+/* ---------------- model ---------------- */
+let R=null,DATA=null,root=null,sel=null,open=new Set(),byId={},PREV=null;
+function build(r){
+ const pre="/System/Volumes/Data",disp=p=>r.whole?(p.slice(pre.length)||"/"):p;
+ const list=r.entries.map(([p,s])=>[disp(p),s]).sort((a,b)=>a[0].length-b[0].length);
+ const rootPath=disp(r.root),map=new Map();let id=0;
+ for(const [p,s] of list){const n={id:id++,n:p===rootPath?(r.whole?((r.disk&&r.disk.name)||"Macintosh HD"):p):p.slice(p.lastIndexOf("/")+1),path:p,s,k:category(p),c:[]};map.set(p,n);
+  if(p===rootPath)continue;let q=p;do{q=q.slice(0,q.lastIndexOf("/"))||"/";}while(!map.has(q)&&q.length>rootPath.length&&q!=="/");
+  const par=map.get(q);if(par&&par!==n){n.p=par;par.c.push(n);}}
+ const top=map.get(rootPath);
+ (function fin(n){n.c.sort((a,b)=>b.s-a.s);n.c.forEach(fin);const rest=n.s-n.c.reduce((a,c)=>a+c.s,0);
+  if(n.c.length&&rest>1048576*Math.max(1,r.minMB||10))n.c.push({id:id++,n:"[files]",path:n.path,s:rest,k:n.k,c:[],f:1,p:n});
+  if(!n.c.length)delete n.c;})(top);
+ byId={};(function w(n){byId[n.id]=n;(n.c||[]).forEach(w)})(top);
+ return top;}
+function reclaim(r){const D=detectors(r.user),out={},seen={};
+ const list=r.entries.map(([p,s])=>[r.whole?(p.slice(20)||"/"):p,s]).sort((a,b)=>a[0].length-b[0].length);
+ for(const [p,s] of list)for(const [lvl,lab,rx,hint] of D){if(!rx.test(p))continue;const m=seen[lab]||(seen[lab]=[]);
+  if(m.some(x=>p.startsWith(x+"/")))break;m.push(p);const e=out[lab]||(out[lab]={label:lab,level:lvl,hint,size:0,items:[]});e.size+=s;e.items.push([p,s]);break;}
+ return Object.values(out).map(e=>(e.count=e.items.length,e.items.sort((a,b)=>b[1]-a[1]),e.items=e.items.slice(0,8),e)).sort((a,b)=>(a.level!=="safe")-(b.level!=="safe")||b.size-a.size);}
+function snapshot(top){const o={};(function w(n,d){if(n.f||n.s<1e8)return;o[n.path]=n.s;if(d<6)(n.c||[]).forEach(c=>w(c,d+1));})(top,0);return o;}
+
+/* ---------------- native callbacks ---------------- */
+const DM={
+ init(i){Object.assign(ST,i);renderHome();show("home");},
+ scanStarted(o){$("scanTitle").textContent=o.whole?"Scanning your Mac…":"Scanning folder…";$("scanSub").textContent=o.whole?"Reading every folder on the internal disk. Nothing is changed.":o.root;
+  DM.t0=Date.now();["pFolders","pFiles"].forEach(x=>$(x).textContent="0");$("pBytes").textContent="0 KB";$("pCur").textContent="";show("scanning");
+  clearInterval(DM.ti);DM.ti=setInterval(()=>{const s=Math.round((Date.now()-DM.t0)/1000);$("pTime").textContent=s<60?s+"s":Math.floor(s/60)+"m "+(s%60)+"s";},500);},
+ progress(p){$("pFolders").textContent=num(p.folders);$("pFiles").textContent=num(p.files);$("pBytes").textContent=fmt(p.bytes);$("pCur").textContent=p.current;},
+ cancelled(){clearInterval(DM.ti);renderHome();show("home");},
+ result(r){clearInterval(DM.ti);ST.fda=r.fda;openReport(r,true);},
+ fdaStatus(o){const was=ST.fda;ST.fda=o.fda;if(was===false&&o.fda===true)ST.justGranted=true;if($("home").classList.contains("on"))renderHome();if(R)renderLegend();}
+};
+window.DM=DM;
+
+function openReport(r,live){
+ R=r;R.disk=R.disk||{cap:0,free:0,name:"Disk"};
+ DATA=build(r);root=DATA;sel=null;open=new Set([DATA.id]);
+ const key=DATA.path;PREV=(ST.history||[]).slice().reverse().find(h=>h.root===key)||null;
+ if(PREV&&PREV.sizes)(function w(n){if(!n.f){if(n.path in PREV.sizes)n.d=n.s-PREV.sizes[n.path];else if(n.p&&n.s>=1e8)n.d=n.s;}(n.c||[]).forEach(w);})(DATA);
+ R.rec=reclaim(r);
+ if(live){const used=R.disk.cap-R.disk.free;ST.history=(ST.history||[]).concat([{ts:new Date(r.scanned).toISOString(),root:key,free:R.disk.free,used,sizes:snapshot(DATA)}]).slice(-40);native("saveHistory",{history:ST.history});}
+ // open the path toward the user's home
+ let cur=DATA;for(const nm of ["Users",r.user]){const c=(cur.c||[]).find(x=>x.n===nm);if(!c)break;open.add(c.id);cur=c;}
+ renderHeader();renderLegend();rows();crumbs();selbar();renderReclaim();renderHistory();
+ document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v==="explorer"));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="explorer"));
+ show("report");}
+
+/* ---------------- home ---------------- */
+function diskBlock(d){if(!d||!d.cap)return "";const used=d.cap-d.free,pct=used/d.cap*100,col=pct>90?"#d4402b":pct>75?"#e0a030":"#2563eb";
+ return `<div class="diskcard"><div class="row"><b>${esc(d.name)}</b><span>${fmt(d.free)} free of ${fmt(d.cap)}</span></div><div class="bar"><i style="width:${pct}%;background:${col}"></i></div><div class="row sub"><span>${fmt(used)} used (${pct.toFixed(0)}%)</span><span>${pct>90?"Almost full":pct>75?"Getting full":"Plenty of room"}</span></div></div>`;}
+function renderHome(){
+ $("homeDisk").innerHTML=diskBlock(ST.disk);
+ $("fdaNotice").innerHTML=IS_APP?fdaCard():"";
+ if(!IS_APP){$("homeActions").style.display="none";$("homeOpts").style.display="none";$("webNote").innerHTML=`<p class="sub">This is a Disk Map report file without data. Open the Disk Map app to scan your Mac.</p>`;}
+ const h=(ST.history||[]).slice(-8).reverse();
+ $("recent").innerHTML=h.length?`<h3>Recent scans</h3><table>${h.map(x=>`<tr><td>${esc(new Date(x.ts).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}))}</td><td>${esc(x.root==="/"?"Whole Mac":x.root)}</td><td style="text-align:right">${fmt(x.free)} free</td></tr>`).join("")}</table>`:"";}
+
+function fdaCard(){
+ if(ST.justGranted)return `<div class="fda ok"><div><b>✓ Full Disk Access is on.</b><br><span>Relaunch Disk Map so macOS applies it, then scan.</span></div><button class="btn primary" onclick="native('relaunch')">Relaunch Disk Map</button></div>`;
+ if(ST.fda!==false)return "";
+ return `<div class="fda"><h3>Step 1 · Allow Disk Map to read your whole disk</h3>
+ <p>macOS hides parts of your disk (Mail, Safari, app containers, other accounts) from apps until you grant <b>Full Disk Access</b>. Disk Map only reads folder sizes and never changes or uploads anything.</p>
+ <ol><li><button class="btn primary" onclick="native('openFDA')">Open Full Disk Access settings</button></li>
+ <li>Click <b>+</b> and choose <b>Disk Map</b>, or <a href="#" onclick="native('revealApp');return false">show Disk Map in Finder</a> and drag it into the list.</li>
+ <li>Turn the switch on, then come back here. This page updates by itself.</li></ol>
+ <p class="sub">You can also skip this and scan now; some folders will be missing from the totals.</p></div>`;}
+
+/* ---------------- report: header / legend / tree ---------------- */
+function renderHeader(){const d=R.disk,used=d.cap-d.free,pct=d.cap?used/d.cap*100:0,col=pct>90?"#d4402b":pct>75?"#e0a030":"#2563eb";
+ const safe=R.rec.filter(e=>e.level==="safe").reduce((a,e)=>a+e.size,0);
+ const dl=PREV?`<small>${sfmt(d.free-PREV.free)} since ${esc(new Date(PREV.ts).toLocaleDateString([], {month:"short",day:"numeric"}))}</small>`:"";
+ const when=new Date(R.scanned).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
+ $("hdr").innerHTML=`<div><h1>${R.whole?esc(d.name):esc(DATA.path)}</h1><div class="sub">Scanned ${esc(when)} · ${num(R.files)} files in ${Math.round(R.seconds)}s · read-only</div></div>
+ <div class="stat"><span>Capacity</span><b>${fmt(d.cap)}</b></div>
+ <div class="stat"><span>Used</span><b>${fmt(used)}</b><div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>
+ <div class="stat"><span>Free</span><b style="color:${col}">${fmt(d.free)}</b>${dl}</div>
+ ${R.whole?"":`<div class="stat"><span>This folder</span><b>${fmt(DATA.s)}</b></div>`}
+ <div class="stat"><span>Safe to reclaim</span><b style="color:var(--ok)">≈ ${fmt(safe)}</b></div>
+ <div class="tools">${IS_APP?`<button class="btn" onclick="native('rescan',{minMB:R.minMB})">Rescan</button><button class="btn" onclick="renderHome();show('home')">New scan</button><button class="btn" onclick="native('export')">Export…</button>`:""}</div>`;
+ $("dh").textContent=PREV?"Since "+new Date(PREV.ts).toLocaleDateString([], {month:"short",day:"numeric"}):"Change";}
+function renderLegend(){const t={};(function w(n){if(!n.c)t[n.k]=(t[n.k]||0)+n.s;else n.c.forEach(w)})(DATA);
+ let h="<h3>By category</h3>";Object.entries(t).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{h+=`<div class="row"><span><span class="sw" style="background:${CAT[k][1]}"></span>${CAT[k][0]}</span><b>${fmt(v)}</b></div>`});
+ h+=`<p><b>Click</b> a block for the folder menu (Go to folder, Show in Finder…). <b>Double-click</b> to zoom in; use the path bar to zoom out.</p>`;
+ if(R.whole&&R.disk.cap-R.disk.free>DATA.s*1.05)h+=`<p>The scan could read ${fmt(DATA.s)} of the ${fmt(R.disk.cap-R.disk.free)} in use. The rest is macOS system data and folders apps can't read.${IS_APP&&ST.fda!==true?` <a href="#" onclick="native('openFDA');return false">Give Full Disk Access</a> to see more.`:""}</p>`;
+ $("legend").innerHTML=h;}
+function rows(){let h="";(function w(n,d){const pct=n.p?n.s/n.p.s*100:100,has=n.c&&n.c.length;
+ const dd=n.d==null||Math.abs(n.d)<1e6?"":`<span class="${n.d>0?"up":"down"}">${sfmt(n.d)}</span>`;
+ h+=`<tr data-id="${n.id}" class="${sel===n?"sel":""}"><td style="padding-left:${8+d*16}px"><span class="tw" data-t="1">${has?(open.has(n.id)?"▾":"▸"):""}</span><span class="sw" style="background:${CAT[n.k][1]}"></span>${esc(n.n)}</td><td><span class="pb"><i style="width:${pct}%;background:${CAT[n.k][1]}"></i></span> ${pct.toFixed(1)}%</td><td style="text-align:right">${fmt(n.s)}</td><td style="text-align:right">${dd}</td><td style="color:var(--mut)">${CAT[n.k][0]}</td></tr>`;
+ if(has&&open.has(n.id))n.c.slice(0,300).forEach(c=>w(c,d+1));})(DATA,0);$("tb").innerHTML=h;}
+$("tb").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr)return;const n=byId[tr.dataset.id];
+ if(e.target.closest("[data-t]")&&n.c){open.has(n.id)?open.delete(n.id):open.add(n.id);rows();return;}select(n,false);});
+$("tb").addEventListener("dblclick",e=>{const tr=e.target.closest("tr");if(!tr)return;const n=byId[tr.dataset.id];if(n.c){zoom(n);}});
+$("tb").addEventListener("contextmenu",e=>{e.preventDefault();const tr=e.target.closest("tr");if(!tr)return;const n=byId[tr.dataset.id];select(n,false);showMenu(n,e.clientX,e.clientY);});
+function select(n,fromMap){sel=n;for(let x=n.p;x;x=x.p)open.add(x.id);rows();selbar();const r=$("tb").querySelector(`tr[data-id="${n.id}"]`);if(r&&fromMap)r.scrollIntoView({block:"nearest"});draw();}
+function zoom(n){if(!n)return;root=n;draw();crumbs();}
+function crumbs(){const a=[];for(let x=root;x;x=x.p)a.unshift(x);
+ $("crumbs").innerHTML=a.map(x=>`<a data-z="${x.id}">${esc(x.n)}</a>`).join(" › ")+` &nbsp;<span style="color:var(--mut)">${fmt(root.s)}</span>`;}
+$("crumbs").addEventListener("click",e=>{const z=e.target.dataset.z;if(z)zoom(byId[z]);});
+function selbar(){const n=sel;if(!n){$("selbar").innerHTML=`<span class="p">Click any block or row to select it and open its menu.</span>`;return;}
+ $("selbar").innerHTML=`<span class="p"><b>${esc(n.f?"Files in "+n.path:n.path)}</b> · ${fmt(n.s)} · ${CAT[n.k][0]}</span>`+(IS_APP?`<button class="btn primary" onclick="act('open')">Go to folder</button><button class="btn" onclick="act('reveal')">Show in Finder</button>`:"")+`<button class="btn" onclick="act('copy')">Copy path</button>`;}
+
+/* ---------------- context menu ---------------- */
+let menuNode=null;
+function showMenu(n,x,y){menuNode=n;const m=$("menu"),dis=IS_APP?"":" dis";
+ m.innerHTML=`<div class="hd"><b>${esc(n.f?"Files in "+n.p.n:n.n)}</b><br>${fmt(n.s)} · ${esc(n.path)}</div>
+ <div class="it${dis}" data-a="open">Go to folder<kbd>opens in Finder</kbd></div>
+ <div class="it${dis}" data-a="reveal">Show in Finder<kbd>selects it</kbd></div>
+ <div class="it" data-a="copy">Copy path</div><hr>
+ <div class="it${n.c||n.f?"":" dis"}" data-a="zoomin">Zoom in here</div>
+ <div class="it${root.p?"":" dis"}" data-a="zoomout">Zoom out</div>
+ <div class="it${root!==DATA?"":" dis"}" data-a="zoomtop">Zoom to top</div>
+ ${IS_APP?"":`<hr><div class="it dis">Folder actions need the Disk Map app</div>`}`;
+ m.style.display="block";const W=m.offsetWidth,H=m.offsetHeight;
+ m.style.left=Math.min(x+6,innerWidth-W-6)+"px";m.style.top=(y+6+H>innerHeight?Math.max(6,y-H-6):y+6)+"px";tip.style.display="none";}
+function hideMenu(){$("menu").style.display="none";}
+$("menu").addEventListener("click",e=>{const it=e.target.closest(".it");if(!it||it.classList.contains("dis"))return;hideMenu();act(it.dataset.a,menuNode);});
+function act(a,n){n=n||sel;if(!n)return;const path=n.path;
+ if(a==="open"||a==="reveal"){native(a,{path});return;}
+ if(a==="copy"){if(IS_APP)native("copy",{path});else if(navigator.clipboard)navigator.clipboard.writeText(path).catch(()=>{});toast("Path copied");return;}
+ if(a==="zoomin"){let z=n.f?n.p:n;zoom(z);return;}
+ if(a==="zoomout"){if(root.p)zoom(root.p);return;}
+ if(a==="zoomtop")zoom(DATA);}
+addEventListener("mousedown",e=>{if(!e.target.closest("#menu"))hideMenu();},true);
+addEventListener("keydown",e=>{if(e.key==="Escape")hideMenu();if(e.key==="Backspace"&&$("report").classList.contains("on")&&root.p)zoom(root.p);});
+addEventListener("blur",hideMenu);
+
+/* ---------------- treemap ---------------- */
+const cv=$("cv"),ctx=cv.getContext("2d"),tip=$("tip");let rects=[];
+function worst(row,w){const s=row.reduce((a,b)=>a+b.a,0);let mx=0,mn=1e99;row.forEach(r=>{mx=Math.max(mx,r.a);mn=Math.min(mn,r.a)});return Math.max(w*w*mx/(s*s),s*s/(w*w*mn));}
+function squarify(items,x,y,w,h,out){items=items.filter(i=>i.a>0);while(items.length){const short=Math.min(w,h);let row=[items[0]],i=1;
+ while(i<items.length&&worst(row.concat(items[i]),short)<=worst(row,short)){row.push(items[i]);i++;}
+ const s=row.reduce((a,b)=>a+b.a,0);if(w>=h){const rw=s/h;let yy=y;row.forEach(r=>{const rh=r.a/rw;out.push([r.n,x,yy,rw,rh]);yy+=rh});x+=rw;w-=rw;}
+ else{const rh=s/w;let xx=x;row.forEach(r=>{const rw=r.a/rh;out.push([r.n,xx,y,rw,rh]);xx+=rw});y+=rh;h-=rh;}items=items.slice(i);}}
+function lay(n,x,y,w,h,d){if(!n.c||w<3||h<3){rects.push({n,x,y,w,h,leaf:true});return;}
+ const pad=d<2?2:1,hdr=(d<2&&h>40&&w>60)?14:0;rects.push({n,x,y,w,h,leaf:false,hdr});
+ const area=(w-2*pad)*(h-2*pad-hdr);if(area<=0)return;const tot=n.c.reduce((a,c)=>a+c.s,0)||1,out=[];
+ squarify(n.c.map(c=>({n:c,a:c.s/tot*area})),x+pad,y+pad+hdr,w-2*pad,h-2*pad-hdr,out);out.forEach(([c,a,b,cw,ch])=>lay(c,a,b,cw,ch,d+1));}
+function shade(hex,f){const v=parseInt(hex.slice(1),16);let r=v>>16,g=v>>8&255,b=v&255;const m=f>1?(c=>Math.round(c+(255-c)*(f-1))):(c=>Math.round(c*f));return `rgb(${m(r)},${m(g)},${m(b)})`;}
+function clipText(t,x,y,w){let s=t;while(s.length>1&&ctx.measureText(s).width>w)s=s.slice(0,-2);if(s!==t)s=s.slice(0,-1)+"…";ctx.fillText(s,x,y);}
+function draw(){if(!root)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W||!H)return;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ rects=[];lay(root,0,0,W,H,0);ctx.fillStyle="#1c1c1e";ctx.fillRect(0,0,W,H);
+ for(const r of rects){const col=CAT[r.n.k][1];if(r.leaf){const g=ctx.createRadialGradient(r.x+r.w*.35,r.y+r.h*.3,1,r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h)*.75);
+   g.addColorStop(0,shade(col,1.35));g.addColorStop(1,shade(col,.62));ctx.fillStyle=g;ctx.fillRect(r.x,r.y,r.w,r.h);
+   ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=.5;ctx.strokeRect(r.x+.25,r.y+.25,r.w-.5,r.h-.5);
+   if(r.w>70&&r.h>26){ctx.fillStyle="rgba(0,0,0,.78)";ctx.font="11px -apple-system,sans-serif";clipText(r.n.n,r.x+4,r.y+13,r.w-8);ctx.fillText(fmt(r.n.s),r.x+4,r.y+26);}}
+  else if(r.hdr){ctx.fillStyle="rgba(255,255,255,.08)";ctx.fillRect(r.x,r.y,r.w,r.h);ctx.fillStyle="#eee";ctx.font="600 11px -apple-system,sans-serif";clipText(r.n.n+"  "+fmt(r.n.s),r.x+4,r.y+11,r.w-8);}}
+ if(sel){const s=rects.find(r=>r.n===sel);if(s){ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.strokeRect(s.x+1,s.y+1,s.w-2,s.h-2);}}}
+function hit(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null;for(const r of rects)if(x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)best=r;return best;}
+cv.addEventListener("mousemove",e=>{if($("menu").style.display==="block"){tip.style.display="none";return;}const r=hit(e);if(!r){tip.style.display="none";return;}
+ tip.innerHTML=`<b>${esc(r.n.f?"Files in "+r.n.path:r.n.path)}</b><br>${fmt(r.n.s)} · ${CAT[r.n.k][0]}${r.n.d&&Math.abs(r.n.d)>=1e6?" · "+sfmt(r.n.d)+" since last scan":""}<br><span style="opacity:.7">Click for folder menu · double-click to zoom</span>`;tip.style.display="block";
+ tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8)+"px";});
+cv.addEventListener("mouseleave",()=>tip.style.display="none");
+cv.addEventListener("click",e=>{const r=hit(e);if(!r)return;select(r.n,true);showMenu(r.n,e.clientX,e.clientY);});
+cv.addEventListener("contextmenu",e=>{e.preventDefault();const r=hit(e);if(!r)return;select(r.n,true);showMenu(r.n,e.clientX,e.clientY);});
+cv.addEventListener("dblclick",e=>{hideMenu();const r=hit(e);if(!r)return;let n=r.n;while(n.p&&n.p!==root)n=n.p;if(n.c)zoom(n);});
+addEventListener("resize",()=>{hideMenu();draw();});
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v));if(b.dataset.v==="explorer")draw();});
+
+/* ---------------- reclaim & history tabs ---------------- */
+function renderReclaim(){const safe=R.rec.filter(e=>e.level==="safe"),rev=R.rec.filter(e=>e.level!=="safe"),sum=a=>a.reduce((s,e)=>s+e.size,0);
+ const home=p=>p.replace(new RegExp("^/Users/"+reEsc(R.user)+"(?=/|$)"),"~");
+ const tbl=list=>`<table class="rc"><thead><tr><th>What</th><th style="text-align:right">Size</th><th style="width:34%">How</th></tr></thead><tbody>${list.map(e=>`<tr><td><b>${esc(e.label)}</b>${e.count>1?` <span style="color:var(--mut)">(${e.count} folders)</span>`:""}<div class="paths">${e.items.map(i=>`<div><span>${fmt(i[1])} &nbsp;<code>${esc(home(i[0]))}</code></span>${IS_APP?`<a href="#" data-go="${esc(i[0])}">Go to folder</a>`:""}</div>`).join("")}</div></td><td class="n">${fmt(e.size)}</td><td>${esc(e.hint)}</td></tr>`).join("")||'<tr><td colspan="3" style="color:var(--mut)">Nothing big found.</td></tr>'}</tbody></table>`;
+ $("reclaim").innerHTML=`<div class="cards"><div class="card"><span>Safe: rebuilds by itself</span><b style="color:var(--ok)">≈ ${fmt(sum(safe))}</b><span>caches, node_modules, logs</span></div>
+ <div class="card"><span>Worth reviewing</span><b style="color:var(--warn)">≈ ${fmt(sum(rev))}</b><span>only you know if it's still needed</span></div>
+ <div class="card"><span>Free now</span><b>${fmt(R.disk.free)}</b><span>of ${fmt(R.disk.cap)}</span></div></div>
+ <h2><span class="tag safe">SAFE</span>No data loss: these rebuild automatically</h2>${tbl(safe)}
+ <h2><span class="tag rev">REVIEW</span>Big, but check before removing</h2>${tbl(rev)}
+ <p class="note">Disk Map only reads. It never deletes anything. Some groups overlap (for example node_modules inside worktrees), so the totals are estimates. Folders under the size limit aren't counted.</p>`;}
+$("reclaim").addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();native("open",{path:a.dataset.go});}});
+function renderHistory(){const key=DATA.path,H=(ST.history||[]).filter(h=>h.root===key); const list=H.length?H:[{ts:R.scanned,free:R.disk.free,used:R.disk.cap-R.disk.free}];const mx=Math.max(...list.map(h=>h.used+h.free));
+ $("history").innerHTML=`<h2>${key==="/"?"Whole Mac":esc(key)}: free space over time</h2><table class="rc"><thead><tr><th>Scan</th><th style="text-align:right">Used</th><th style="text-align:right">Free</th><th style="text-align:right">Change in free</th><th style="width:45%">Used</th></tr></thead><tbody>${list.slice().reverse().map((h,i,a)=>{const p=a[i+1],d=p?h.free-p.free:0;
+  return `<tr><td>${esc(new Date(h.ts).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}))}</td><td class="n">${fmt(h.used)}</td><td class="n">${fmt(h.free)}</td><td class="n ${d>0?"down":d<0?"up":""}">${p&&Math.abs(d)>=1e8?sfmt(d):""}</td><td><span class="hbar" style="width:${h.used/mx*100}%"></span></td></tr>`}).join("")}</tbody></table>
+ <p class="note">Each scan of the same location is compared with the previous one. The Change column in Explorer shows which folders grew or shrank.</p>`;}
+
+/* ---------------- start ---------------- */
+if(EMBED){ST.history=[];ST.user=EMBED.user;openReport(EMBED,false);$("history").innerHTML='<p class="note">History is only available in the Disk Map app.</p>';}
+else if(IS_APP)native("ready");
+else{renderHome();show("home");}
+</script></body></html>

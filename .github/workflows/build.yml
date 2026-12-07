@@ -50,9 +50,15 @@ jobs:
           security unlock-keychain -p "$KCPW" "$KC"
           echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          # Apple's Developer ID intermediate, so codesign can build the full chain.
+          curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$RUNNER_TEMP/DeveloperIDG2CA.cer"
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$KC" || true
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC"
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC" | sed -E 's/[0-9A-F]{40}/<hash>/'
           echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+          echo "keychain=$KC" >> "$GITHUB_OUTPUT"
           if [ -n "$NOTARY_APPLE_ID" ]; then
             xcrun notarytool store-credentials diskmap-notary --apple-id "$NOTARY_APPLE_ID" \
               --password "$NOTARY_PASSWORD" --team-id "$NOTARY_TEAM_ID" --keychain "$KC"
@@ -64,10 +70,13 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
           PROJECT_URL: https://github.com/${{ github.repository }}
           SIGN_IDENTITY: ${{ steps.sign.outputs.identity }}
-          NOTARY_PROFILE: ${{ steps.sign.outputs.notary }}
+          # Notarize release tags only; pushes to main are signed but skip Apple's notary queue.
+          NOTARY_PROFILE: ${{ startsWith(github.ref, 'refs/tags/v') && steps.sign.outputs.notary || '' }}
+          NOTARY_KEYCHAIN: ${{ steps.sign.outputs.keychain }}
         run: |
           [ -z "$SIGN_IDENTITY" ] && unset SIGN_IDENTITY
           [ -z "$NOTARY_PROFILE" ] && unset NOTARY_PROFILE
+          [ -z "$NOTARY_KEYCHAIN" ] && unset NOTARY_KEYCHAIN
           ./build.sh
           cp "dist/DiskMap-$VERSION.dmg" dist/DiskMap.dmg
           (cd dist && shasum -a 256 DiskMap.dmg > DiskMap.dmg.sha256 && cat DiskMap.dmg.sha256)
@@ -78,6 +87,7 @@ jobs:
           test -x "$APP/Contents/MacOS/DiskMap"
           lipo -archs "$APP/Contents/MacOS/DiskMap"
           codesign --verify --deep --strict "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Authority|TeamIdentifier|Signature|flags" || true
           plutil -lint "$APP/Contents/Info.plist"
 
       - uses: actions/upload-artifact@v4
@@ -101,7 +111,7 @@ jobs:
 
           Works on macOS 12 or later, Apple silicon and Intel.
 
-          $( [ -n "$SIGNED" ] && echo "Signed and notarized by Apple." || echo "This build isn't notarized by Apple. The first time you open it, right-click **Disk Map** › **Open** › **Open**, or allow it in System Settings › Privacy & Security." )
+          $( [ -n "$SIGNED" ] && echo "Signed with a Developer ID and notarized by Apple, so it opens normally." || echo "This build isn't notarized by Apple. The first time you open it, right-click **Disk Map** › **Open** › **Open**, or allow it in System Settings › Privacy & Security." )
 
           SHA-256: \`$(cut -d' ' -f1 dist/DiskMap.dmg.sha256)\`
           EOF

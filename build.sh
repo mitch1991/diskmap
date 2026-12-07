@@ -47,23 +47,45 @@ else
 fi
 
 echo "▸ Signing ($([ "$SIGN_IDENTITY" = "-" ] && echo ad-hoc || echo "$SIGN_IDENTITY"))"
+KC_ARGS=(); [ -n "${NOTARY_KEYCHAIN:-}" ] && KC_ARGS=(--keychain "$NOTARY_KEYCHAIN")
+notarize() {  # notarize a .zip or .dmg and fail loudly with Apple's log if it's rejected
+  local out id
+  out=$(xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" ${KC_ARGS[@]+"${KC_ARGS[@]}"} --wait 2>&1) || true
+  echo "$out" | sed 's/^/  /'
+  if ! echo "$out" | grep -q "status: Accepted"; then
+    id=$(echo "$out" | awk '/^  *id:/{print $2; exit}')
+    [ -n "$id" ] && xcrun notarytool log "$id" --keychain-profile "$NOTARY_PROFILE" ${KC_ARGS[@]+"${KC_ARGS[@]}"} || true
+    echo "✗ Notarization failed"; exit 1
+  fi
+}
+
 if [ "$SIGN_IDENTITY" = "-" ]; then
   codesign --force --deep --sign - "$APP"
 else
-  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  # Hardened runtime + secure timestamp are required for notarization.
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  codesign --verify --strict --verbose=2 "$APP"
+  if [ -n "${NOTARY_PROFILE:-}" ]; then
+    echo "▸ Notarizing app"
+    ditto -c -k --keepParent "$APP" "$BUILD/app.zip"
+    notarize "$BUILD/app.zip"
+    xcrun stapler staple "$APP"   # works offline, even after it's copied out of the DMG
+  fi
 fi
 
 echo "▸ Disk image"
 STAGE="$BUILD/dmg"; mkdir -p "$STAGE"
-cp -R "$APP" "$STAGE/"
+ditto "$APP" "$STAGE/Disk Map.app"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "Disk Map" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 if [ "$SIGN_IDENTITY" != "-" ]; then
   codesign --sign "$SIGN_IDENTITY" --timestamp "$DMG"
   if [ -n "${NOTARY_PROFILE:-}" ]; then
-    echo "▸ Notarizing"
-    xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+    echo "▸ Notarizing disk image"
+    notarize "$DMG"
     xcrun stapler staple "$DMG"
+    spctl --assess --type open --context context:primary-signature -v "$DMG" || true
+    spctl --assess --type execute -v "$APP"
   fi
 fi
 
