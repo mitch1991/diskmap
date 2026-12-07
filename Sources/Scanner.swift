@@ -21,7 +21,8 @@ final class Scanner {
         let start = Date()
         var p = Progress()
         var entries: [(String, Int64)] = []
-        var stack: [Int64] = []
+        // One frame per open folder: its depth and the bytes counted so far.
+        var stack: [(level: Int, size: Int64)] = []
         var seenLinks = Set<UInt64>()
         var unreadable = 0
         var lastReport = Date.distantPast
@@ -44,25 +45,38 @@ final class Scanner {
                     if !seenLinks.insert(key).inserted { blocks = 0 }
                 }
             }
+            let level = Int(e.fts_level)
+            // Close a folder: pop its frame, add it to the parent, keep it if big enough.
+            func close(_ extra: Int64) {
+                guard let top = stack.last, top.level == level else {
+                    if !stack.isEmpty { stack[stack.count - 1].size += extra }
+                    return
+                }
+                stack.removeLast()
+                let size = top.size + extra
+                if !stack.isEmpty { stack[stack.count - 1].size += size }
+                if size >= minBytes || level == 0 { entries.append((String(cString: e.fts_path), size)) }
+            }
             switch info {
             case FTS_D:
-                stack.append(blocks)
+                stack.append((level, blocks))
                 p.folders += 1
             case FTS_DP:
-                let size = stack.popLast() ?? 0
-                if !stack.isEmpty { stack[stack.count - 1] += size }
-                if size >= minBytes || e.fts_level == 0 {
-                    entries.append((String(cString: e.fts_path), size))
-                }
-            case FTS_DNR, FTS_ERR, FTS_NS:
+                close(0)
+            case FTS_DNR:
+                // A folder macOS won't let us open. fts reports it after FTS_D *instead of*
+                // FTS_DP, so close its frame here or every total above it goes wrong.
                 unreadable += 1
-                if !stack.isEmpty { stack[stack.count - 1] += blocks }
+                close(0)
+            case FTS_ERR, FTS_NS:
+                unreadable += 1
+                if !stack.isEmpty { stack[stack.count - 1].size += blocks }
             case FTS_DC:
                 break
             default: // files, symlinks, others
                 p.files += 1
                 p.bytes += blocks
-                if !stack.isEmpty { stack[stack.count - 1] += blocks }
+                if !stack.isEmpty { stack[stack.count - 1].size += blocks }
             }
             let now = Date()
             if now.timeIntervalSince(lastReport) > 0.15 {

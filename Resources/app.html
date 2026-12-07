@@ -277,7 +277,7 @@ function renderLegend(){const t={};(function w(n){if(!n.c)t[n.k]=(t[n.k]||0)+n.s
  h+=`<p><b>Click</b> a block for the folder menu (Go to folder, Show in Finder…). <b>Double-click</b> to zoom in; use the path bar to zoom out.</p>`;
  if(R.whole&&R.disk.cap-R.disk.free>DATA.s*1.05)h+=`<p>The scan could read ${fmt(DATA.s)} of the ${fmt(R.disk.cap-R.disk.free)} in use. The rest is macOS system data and folders apps can't read.${IS_APP&&ST.fda!==true?` <a href="#" onclick="native('openFDA');return false">Give Full Disk Access</a> to see more.`:""}</p>`;
  $("legend").innerHTML=h;}
-function rows(){let h="";(function w(n,d){const pct=n.p?n.s/n.p.s*100:100,has=n.c&&n.c.length;
+function rows(){let h="";(function w(n,d){const pct=n.p?(n.p.s>0?n.s/n.p.s*100:0):100,has=n.c&&n.c.length;
  const dd=n.d==null||Math.abs(n.d)<1e6?"":`<span class="${n.d>0?"up":"down"}">${sfmt(n.d)}</span>`;
  h+=`<tr data-id="${n.id}" class="${sel===n?"sel":""}"><td style="padding-left:${8+d*16}px"><span class="tw" data-t="1">${has?(open.has(n.id)?"▾":"▸"):""}</span><span class="sw" style="background:${CAT[n.k][1]}"></span>${esc(n.n)}</td><td><span class="pb"><i style="width:${pct}%;background:${CAT[n.k][1]}"></i></span> ${pct.toFixed(1)}%</td><td style="text-align:right">${fmt(n.s)}</td><td style="text-align:right">${dd}</td><td style="color:var(--mut)">${CAT[n.k][0]}</td></tr>`;
  if(has&&open.has(n.id))n.c.slice(0,300).forEach(c=>w(c,d+1));})(DATA,0);$("tb").innerHTML=h;}

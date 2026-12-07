@@ -20,10 +20,10 @@
 ## Install
 
 1. Download [**DiskMap.dmg**](https://github.com/mitch1991/diskmap/releases/latest/download/DiskMap.dmg), open it and drag **Disk Map** into **Applications**.
-2. Release builds aren't notarized by Apple yet. The first time, right-click **Disk Map** › **Open** › **Open**, or allow it in System Settings › Privacy & Security.
+2. Open it like any app. Releases are signed with a Developer ID and notarized by Apple.
 3. **Full Disk Access.** On first launch Disk Map shows how to grant it. macOS can't show a pop-up for this permission, so the app opens the right Settings pane for you. Turn on **Disk Map** under System Settings › Privacy & Security › Full Disk Access, then relaunch. Without it, folders macOS protects (Mail, Safari, app containers, other accounts) are left out of the totals.
 
-> **Company Macs:** endpoint-security tools such as CrowdStrike Falcon may quarantine apps that aren't notarized and that read the whole disk. Ask your IT team to allow Disk Map, or use a notarized build (see *Signing* below).
+> **Company Macs:** endpoint-security tools such as CrowdStrike Falcon may quarantine unsigned builds of apps that read the whole disk. Use the notarized release, not a local `./build.sh` build. If it's still blocked, ask IT to allow Developer ID team `7JGUJS87L5`.
 
 ## Use
 
@@ -51,6 +51,7 @@ The project is deliberately simple: no Xcode project and no dependencies.
 ```
 Sources/main.swift       app window, menus, WKWebView bridge, Finder actions, Full Disk Access
 Sources/Scanner.swift    fts-based scanner (like `du -x`: one volume, hard links counted once)
+Tests/main.swift         scanner check run in CI (compares totals with du, incl. unreadable folders)
 Resources/app.html       the whole UI: home, progress, treemap, tree, reclaim, history
 docs/                    website (GitHub Pages) + demo data
 tools/make-demo-data.py  generates the made-up Mac used by the live demo
@@ -60,9 +61,9 @@ tools/make-demo-data.py  generates the made-up Mac used by the live demo
 
 Pushing a tag like `v1.0.1` makes GitHub Actions build the universal app on a macOS runner and publish a release with `DiskMap.dmg`. Pushes to `main` build and check the app (the DMG is attached as a workflow artifact) and redeploy the website.
 
-### Signing & notarization (optional)
+### Signing & notarization
 
-With an Apple Developer ID, add these repository secrets and releases are signed and notarized automatically:
+Release tags are signed with a Developer ID and notarized when these repository secrets exist. `tools/setup-signing.sh` sets them from a certificate and key. Without them, builds are ad-hoc signed.
 
 | Secret | Value |
 |---|---|

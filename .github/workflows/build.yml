@@ -71,6 +71,11 @@ jobs:
             echo "notary=diskmap-notary" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Scanner test
+        run: |
+          xcrun swiftc -swift-version 5 Sources/Scanner.swift Tests/main.swift -o "$RUNNER_TEMP/scanner-test"
+          "$RUNNER_TEMP/scanner-test"
+
       - name: Build app and DMG
         env:
           VERSION: ${{ steps.v.outputs.version }}
